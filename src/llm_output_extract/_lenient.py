@@ -287,6 +287,8 @@ class _Reader:
             self.skip_ws()
             if self.peek() in (",", "}", ""):
                 raise ParseError("missing value after ':'", self.i)
+            if key in obj:
+                self.repair("duplicate-keys")
             obj[key] = self.parse_value(depth + 1)
             self.skip_ws()
             c = self.peek()
@@ -329,9 +331,19 @@ class _Reader:
 
 def parse_at(s: str, pos: int, lenient: bool = True) -> Optional[Parsed]:
     """Parse one JSON value starting at ``pos``. Returns None if nothing parses."""
+    repairs: List[str] = []
+
+    def collect_pairs(pairs: List[Tuple[str, Any]]) -> dict:
+        obj: dict = {}
+        for key, value in pairs:
+            if key in obj and "duplicate-keys" not in repairs:
+                repairs.append("duplicate-keys")
+            obj[key] = value
+        return obj
+
     try:
-        value, end = json.JSONDecoder(parse_constant=_const_fail).raw_decode(s, pos)
-        return Parsed(value, pos, end, [])
+        value, end = json.JSONDecoder(parse_constant=_const_fail, object_pairs_hook=collect_pairs).raw_decode(s, pos)
+        return Parsed(value, pos, end, repairs)
     except (ValueError, RecursionError):
         if not lenient:
             return None
