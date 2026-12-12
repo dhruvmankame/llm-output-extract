@@ -82,6 +82,7 @@ errors = validate(c.value, schema)   # [] when valid; each error has .path and .
 | Markdown fences | `json ...` fences, unlabelled fences, `~~~` fences, unclosed fences | JSON inside the fence |
 | JSON in prose | `The result is {"a": 1} as requested.` | the object or array |
 | Trailing / doubled commas | `[1, 2,]`, `[1,, 2]` | `trailing-comma`, `extra-comma` |
+| Duplicate object keys | `{"a": 1, "a": 2}` | last value wins, `duplicate-keys` |
 | Missing commas | `{"a": 1 "b": 2}` | `missing-comma` |
 | Single or smart quotes | `{'a': 'b'}`, `{“a”: “b”}` | `single-quotes`, `smart-quotes` |
 | Unquoted keys or values, `=` instead of `:` | `{name: Ada}` | `unquoted-keys`, `unquoted-value`, `equals-separator` |
@@ -95,7 +96,7 @@ errors = validate(c.value, schema)   # [] when valid; each error has .path and .
 | XML answers | `<answer><city>Paris</city>...</answer>` | nested JSON; repeated sibling tags become lists |
 | Reasoning blocks | `<think>...</think>` | ignored |
 
-Exact JSON is always parsed with the standard library first, so valid input is never changed and reports no repairs.
+Exact JSON is always parsed with the standard library first. Objects with duplicate keys still keep the last value, but report `duplicate-keys` (even in otherwise exact JSON). Use `--strict` to reject this ambiguity. Exact JSON with unique keys reports no repairs.
 
 ### How the best candidate is chosen
 
