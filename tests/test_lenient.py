@@ -97,3 +97,23 @@ def test_trailing_text_rejected_by_loads_lenient():
 def test_deep_nesting_does_not_crash():
     assert parse_at("[" * 5000, 0) is None or True
     assert loads_lenient("[" * 50 + "]" * 50)[0] is not None
+
+
+@pytest.mark.parametrize("text,expected,other_repairs", [
+    ('{"a": 1, "a": 2}', {"a": 2}, []),
+    ('{"a": 1, "\\u0061": 2}', {"a": 2}, []),
+    ('{"outer": [{"a": 1, "a": 2}, {"a": 3}], "b": 1, "b": 2}', {"outer": [{"a": 2}, {"a": 3}], "b": 2}, []),
+    ("{a: 1, 'a': 2,}", {"a": 2}, ["unquoted-keys", "single-quotes", "trailing-comma"]),
+    ('{"a": 1, "a": 2', {"a": 2}, ["truncated"]),
+])
+def test_duplicate_keys_are_reported(text, expected, other_repairs):
+    value, repairs = loads_lenient(text)
+    assert value == expected
+    assert repairs.count("duplicate-keys") == 1
+    assert set(repairs) == {"duplicate-keys", *other_repairs}
+
+
+def test_keys_in_separate_objects_are_not_duplicates():
+    value, repairs = loads_lenient('[{"a": 1}, {"a": 2}]')
+    assert value == [{"a": 1}, {"a": 2}]
+    assert repairs == []

@@ -112,3 +112,15 @@ def test_version(capsys):
         main(["--version"])
     assert e.value.code == 0
     assert "0.1.0" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("text", ['{"a": 1, "a": 2}', '{a: 1, a: 2,}'])
+def test_strict_rejects_duplicate_keys(text, tmp_path, capsys):
+    p = tmp_path / "duplicate.json"
+    p.write_text(text, encoding="utf-8")
+    assert main([str(p), "--report", "--strict"]) == 3
+    captured = capsys.readouterr()
+    assert "duplicate-keys" in captured.err
+    report = json.loads(captured.out)
+    assert report["value"] == {"a": 2}
+    assert report["repairs"].count("duplicate-keys") == 1
